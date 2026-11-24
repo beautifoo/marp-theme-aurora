@@ -10,6 +10,7 @@
 - **Slide Variants**: A dawn-sky `lead` and a night-sky `invert` for emphasis.
 - **Accessible Contrast**: WCAG AAA contrast at the default size. See [Accessibility](#accessibility).
 - **Images and Emoji**: Images are centered on a line of their own, and emoji stay inline at text size.
+- **Card Grid**: A list of `###` titles becomes a grid of cards, at most 3 to a row. See [Card Grid](#card-grid).
 - **Pagination**: Displays current and total slide numbers.
 
 ## Demo
@@ -42,6 +43,21 @@ Check out the [demo.md](demo.md) file for an example presentation using the Auro
 
 4. Write your slides in Markdown and preview them in VS Code.
 
+## Card Grid
+
+A list whose items each start with an `###` heading becomes a grid of cards, at most 3 to a row. The heading is the
+card's title, small, bold and grey. The rest of the card has one text size.
+
+```markdown
+- ### Layout
+
+  Three cards to a row, then they wrap
+
+- ### Link
+
+  Read [the docs](https://example.com)
+```
+
 ## Marp CLI
 
 [Marp CLI](https://github.com/marp-team/marp-cli) reads the `.marprc.yml` in the folder you run it from. The one
@@ -59,9 +75,9 @@ From another folder, pass it with `--config-file path/to/.marprc.yml`.
 - **Contrast**: At the default 1280×720 size, the theme's text meets WCAG AAA contrast (success criterion 1.4.6).
   On the 4K presets, shown on a 1080p screen, it meets AA. The contrast audit below measures these levels on the demo.
 - **Lead slides**: Above the thin horizon line at the bottom edge, the sky keeps white text at 4.5:1 or more. That is
-  AAA for large text, and the theme's text sizes are large: 33px body text, and 19px bold header, footer and page
-  number. Text that you add below 24px, or below 18.66px if bold, is only sure to meet AA. An example is `<small>` in a
-  header or footer.
+  AAA for large text, and the theme's text sizes are large: 33px body text, 24.75px card text, 19.8px bold card titles,
+  and 19px bold header, footer and page number. Text that you add below 24px, or below 18.66px if bold, is only sure to
+  meet AA. An example is `<small>` in a header or footer.
 - **Emphasis**: A mark is a highlighter box, and a strong word in a heading is extra bold. So neither stands apart from
   the text around it by color alone (success criterion 1.4.1).
 - **Custom colors**: The skies and accents are mixed from `--color-primary`, `--color-secondary` and `--color-tint`.

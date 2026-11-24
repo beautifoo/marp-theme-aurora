@@ -77,6 +77,12 @@ section {
     var(--color-foreground) 90%,
     var(--color-background)
   );
+  /* Card titles: a grey, 70% of the way to the text colour. */
+  --color-card-title: color-mix(
+    in srgb,
+    var(--color-foreground) 70%,
+    var(--color-background)
+  );
 
   color-scheme: light;
   font-family: var(--font-default);
@@ -103,6 +109,8 @@ section.lead {
     var(--color-foreground) 95%,
     var(--color-background)
   );
+  /* The 70% grey drops below 4.5:1 on the sky, so card titles stay white. */
+  --color-card-title: var(--color-foreground);
 
   color-scheme: dark;
   background: radial-gradient(
@@ -394,4 +402,40 @@ section img.emoji {
 section p:has(> img:not(.emoji):only-child) {
   margin-top: 0.15em;
   margin-inline: -25px;
+}
+
+/* Card grid
+ *
+ * A list whose items each start with an h3 becomes a grid of cards, at most 3
+ * to a row. The h3 is the card's title: small, bold and grey. The rest of the
+ * card has one text size, 24.75px. The 19.8px bold title and the text are both
+ * large text in WCAG terms, which the theme's AAA contrast needs. */
+section ul:has(> li > h3:first-child) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The padding is 0.5em by 0.7em of the slide's 33px text. */
+section ul:has(> li > h3:first-child) > li {
+  margin: 0;
+  padding: 0.667em 0.933em;
+  border-radius: 6px;
+  background: var(--color-background-stripe);
+  font-size: 0.75em;
+}
+
+/* Gaia centres the headings on lead slides, so the title sets its alignment. */
+section ul:has(> li > h3:first-child) > li > h3:first-child {
+  margin: 0 0 0.2em;
+  font-size: 0.8em;
+  color: var(--color-card-title);
+  text-align: start;
+}
+
+section ul:has(> li > h3:first-child) > li > p {
+  margin: 0;
 }
