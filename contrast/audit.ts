@@ -5,8 +5,9 @@
  * then hides the text and measures each run against the pixels that were behind
  * it, so gradients, stripes and chips count. A run's ratio is taken at its 1st
  * percentile worst pixel. The page number is measured; blockquote quote marks
- * are decoration and are not. The demo carries every slide type and layout case
- * the theme styles, so keep it that way when you change it.
+ * are decoration and are not. The audit lists text in a transparent colour as
+ * not measured, and fails. The demo carries every slide type and layout case the
+ * theme styles, so keep it that way when you change it.
  *
  *   npx -p @marp-team/marp-cli node contrast/audit.ts [options]
  *
@@ -159,26 +160,28 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
   await page.evaluate(() => document.fonts.ready);
 
   const found: TextRun[] = await page.evaluate(() => {
+    // A transparent colour gives null. Its contrast changes with the pixels
+    // behind it, so it must not pass as the solid colour.
     const maybeParseColor = (
       value: string,
     ): [number, number, number] | null => {
       const rgbMatch = value.match(/^rgba?\(([^)]+)\)$/);
       if (rgbMatch) {
         const [, channels] = rgbMatch;
-        const [red, green, blue] = channels
+        const [red, green, blue, alpha = 1] = channels
           .split(/[ ,/]+/)
           .filter(Boolean)
           .map(Number);
-        return [red, green, blue];
+        return alpha >= 1 ? [red, green, blue] : null;
       }
       const srgbMatch = value.match(/^color\(srgb ([^)]+)\)$/);
       if (srgbMatch) {
         const [, channels] = srgbMatch;
-        const [red, green, blue] = channels
+        const [red, green, blue, alpha = 1] = channels
           .split(/[ /]+/)
           .filter(Boolean)
-          .map((channel) => Number(channel) * 255);
-        return [red, green, blue];
+          .map(Number);
+        return alpha >= 1 ? [red * 255, green * 255, blue * 255] : null;
       }
       return null;
     };
