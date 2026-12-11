@@ -64,6 +64,43 @@ function greet(name, times = 2) {
 
 ---
 
+## Card Grid
+
+<div class="cards">
+<div>
+
+#### Layout
+Three cards to a row, then they wrap
+
+</div>
+<div>
+
+#### Link
+Read [the docs](https://example.com)
+
+</div>
+<div>
+
+#### Code
+Set `--color-tint` to recolour
+
+</div>
+<div>
+
+#### Mark
+A <mark>highlighted</mark> word
+
+</div>
+<div>
+
+#### Strong
+One **bold** claim
+
+</div>
+</div>
+
+---
+
 <!-- _header: Header
 _footer: Footer -->
 
@@ -109,6 +146,33 @@ function greet(name, times = 2) {
 
 ---
 
+<!-- _class: lead -->
+
+## Cards on a Lead Slide
+
+<div class="cards">
+<div>
+
+#### Link
+Read [the docs](https://example.com)
+
+</div>
+<div>
+
+#### Mark and code
+A <mark>highlighted</mark> `chip`
+
+</div>
+<div>
+
+#### Strong
+One **bold** claim
+
+</div>
+</div>
+
+---
+
 <!-- _class: invert -->
 
 ## Invert Slide
@@ -139,6 +203,33 @@ function greet(name, times = 2) {
 ```css
 #app .card:hover { color: crimson; padding: 0.5em; }
 ```
+
+---
+
+<!-- _class: invert -->
+
+## Cards on an Invert Slide
+
+<div class="cards">
+<div>
+
+#### Link
+Read [the docs](https://example.com)
+
+</div>
+<div>
+
+#### Mark and code
+A <mark>highlighted</mark> `chip`
+
+</div>
+<div>
+
+#### Strong
+One **bold** claim
+
+</div>
+</div>
 
 ---
 

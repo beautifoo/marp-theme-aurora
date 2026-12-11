@@ -419,3 +419,40 @@ section p:has(> video:only-child) {
   margin-top: 0.15em;
   margin-inline: -25px;
 }
+
+/* Card grid: a deck writes <div class="cards"> with one <div> per card and
+ * Markdown inside. At most 3 cards per row, all at one text size. The h4 is
+ * the card's type line, small, bold and grey in normal case. Both stay large
+ * text (18.66px bold, 24px), which the theme's AAA contrast needs. */
+section .cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+  margin-top: 0.5em;
+}
+
+section .cards > div {
+  padding: 0.5em 0.7em;
+  border-radius: 6px;
+  background: var(--color-background-stripe);
+}
+
+section .cards h4 {
+  margin: 0 0 0.2em;
+  font-size: 0.6em;
+  color: color-mix(
+    in srgb,
+    var(--color-foreground) 70%,
+    var(--color-background)
+  );
+}
+
+/* Any grey drops below 4.5:1 on the lead sky. */
+section.lead .cards h4 {
+  color: inherit;
+}
+
+section .cards p {
+  margin: 0;
+  font-size: 0.75em;
+}
