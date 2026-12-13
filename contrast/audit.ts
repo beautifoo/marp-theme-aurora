@@ -168,11 +168,14 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
       if (match == null) return null;
       const [, srgb, channels] = match;
       const scale = srgb == null ? 1 : 255;
+      // Chrome clips a color(srgb) channel outside 0 to 1 when it paints.
+      const clip = (channel: number) =>
+        Math.min(Math.max(channel * scale, 0), 255);
       const [red, green, blue, alpha = 1] = channels
         .split(/[ ,/]+/)
         .filter(Boolean)
         .map(Number);
-      return alpha >= 1 ? [red * scale, green * scale, blue * scale] : null;
+      return alpha >= 1 ? [clip(red), clip(green), clip(blue)] : null;
     };
     const pathTo = (element: Element | null, section: Element): string[] =>
       element == null || element === section
