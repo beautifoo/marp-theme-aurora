@@ -90,9 +90,8 @@ script handles videos on slides:
 - **Full-window player**: A click on any slide video opens it full-window with working controls, at the same position,
   and it starts to play. Esc or a click on the backdrop closes it, and the slide video moves to where the full-window
   one stopped.
-- **No inline controls**: Inside Marp's scaled slides, Safari draws native controls at the wrong scale and Chromium
-  shows them only while the pointer moves, so the theme and the engine hide them. Without the engine, a video keeps
-  its native controls.
+- **No inline controls**: Native video controls do not work well inside Marp's scaled slides, so the script removes
+  them. Without the engine, a video shows native controls only if it has the `controls` attribute.
 
 ## Accessibility
 

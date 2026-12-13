@@ -12,7 +12,7 @@
  * Full-window player (every slide video): Marpit draws each slide inside a scaled
  * `<svg><foreignObject>`, and browsers do not handle native video controls in there.
  * Safari draws them at the wrong scale and clips them; Chromium only shows them while the
- * pointer is moving. So the theme hides the inline controls, and a click on the video
+ * pointer is moving. So this script removes the inline controls, and a click on the video
  * opens a modal <dialog> with a plain <video>, outside the svg, where controls work. It
  * starts where the slide video was, in the clicked window only. On close the slide video
  * jumps to where the full-window one stopped. It plays on only if both were playing and
@@ -84,7 +84,7 @@ const openPlayer = (slideVideo: HTMLVideoElement) => {
 document
   .querySelectorAll<HTMLVideoElement>("foreignObject video")
   .forEach((video) => {
-    // The theme reads this attribute and hides the inline controls.
+    // The theme reads this attribute for its zoom-in cursor.
     video.dataset.marpVideoOverlay = "";
     video.removeAttribute("controls");
     video.addEventListener("click", () => openPlayer(video));

@@ -376,18 +376,12 @@ section::after {
 
 /* Video
  *
- * Marpit draws each slide inside a scaled `<svg><foreignObject>`, and native
- * video controls do not work in there: Safari draws them at the wrong scale and
- * clips them, Chromium only shows them while the pointer is moving. So
- * marp-slide-video.ts marks each slide video it takes over, hides its controls,
- * and opens a full-window player with working controls on click. Without the
- * engine a video keeps its native controls. */
+ * marp-slide-video.ts removes the native controls of each slide video and
+ * marks it, and a click opens a full-window player. Its header tells why.
+ * A marked video gets a zoom-in cursor. Without the engine, no video is
+ * marked. */
 section video[data-marp-video-overlay] {
   cursor: zoom-in;
-}
-
-section video[data-marp-video-overlay]::-webkit-media-controls {
-  display: none !important;
 }
 
 /* Images and videos
