@@ -81,16 +81,16 @@ script handles videos on slides:
 <video data-autoplay src="./clip.mp4" poster="./clip.png" width="854"></video>
 ```
 
-- **Size**: a video is centred and shows at its file's size, but never wider than the slide. Under a heading, a 16:9
+- **Size**: A video is centered and shows at its file's size, but never wider than the slide. Under a heading, a 16:9
   video fits at a width of 854 or less. Set the size with `width`: the theme sets `height: auto`, so a `height`
   attribute has no effect.
-- **Autoplay** (opt-in with `data-autoplay`): the video plays muted from the start when its slide comes up, and pauses
+- **Autoplay** (opt-in with `data-autoplay`): The video plays muted from the start when its slide comes up, and pauses
   when the deck moves on. Only in the audience window, not in the presenter view, and not for viewers who ask for
   reduced motion. They can still click the video to open the full-window player.
-- **Full-window player**: a click on any slide video opens it full-window with working controls, at the same position,
+- **Full-window player**: A click on any slide video opens it full-window with working controls, at the same position,
   and it starts to play. Esc or a click on the backdrop closes it, and the slide video moves to where the full-window
   one stopped.
-- **No inline controls**: inside Marp's scaled slides, Safari draws native controls at the wrong scale and Chromium
+- **No inline controls**: Inside Marp's scaled slides, Safari draws native controls at the wrong scale and Chromium
   shows them only while the pointer moves, so the theme and the engine hide them. Without the engine, a video keeps
   its native controls.
 
@@ -108,7 +108,8 @@ script handles videos on slides:
   The levels above apply to the default palette, so run the audit again after you change it.
 - **Motion**: In the HTML presenter, the horizon glow on a lead slide rises over 5 seconds when the slide opens. While
   it rises the glow is dimmer, and the audit gives the same results at the start and halfway. PDF, PNG and PPTX exports
-  show the risen sky, and so do viewers who ask for reduced motion.
+  show the risen sky, and so do viewers who ask for reduced motion. For those viewers, slide videos also do not
+  autoplay. See [Slide Videos](#slide-videos).
 
 ### Contrast audit
 
