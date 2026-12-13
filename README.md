@@ -73,7 +73,9 @@ From another folder, pass it with `--config-file path/to/.marprc.yml`.
 
 ## Slide Videos
 
-The `.marprc.yml` also loads `marp-engine.mjs`, which handles videos on slides:
+The `.marprc.yml` also loads `marp-engine.ts`, which adds `marp-slide-video.ts` to each deck. The engine needs Node
+22.18 or later. Node prints one `ExperimentalWarning` about `stripTypeScriptTypes` per render, which is harmless. The
+script handles videos on slides:
 
 ```html
 <video data-autoplay src="./clip.mp4" poster="./clip.png" width="854"></video>
