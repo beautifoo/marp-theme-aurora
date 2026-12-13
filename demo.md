@@ -88,6 +88,12 @@ function greet(name, times = 2) {
 
 ---
 
+## Video
+
+<video data-autoplay src="media/clip.mp4" poster="media/clip.jpg"></video>
+
+---
+
 <!-- _header: Header
 _footer: Footer -->
 

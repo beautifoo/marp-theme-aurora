@@ -5,7 +5,8 @@
     },
     "no-inline-html": {
         "allowed_elements": [
-            "mark"
+            "mark",
+            "video"
         ]
     },
     "no-duplicate-heading": {
