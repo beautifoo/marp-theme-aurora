@@ -15,7 +15,8 @@
  * pointer is moving. So the theme hides the inline controls, and a click on the video
  * opens a modal <dialog> with a plain <video>, outside the svg, where controls work. It
  * starts where the slide video was, in the clicked window only. On close the slide video
- * jumps to where the full-window one stopped, and plays on only if both were playing.
+ * jumps to where the full-window one stopped. It plays on only if both were playing and
+ * its slide is still the current one: the presenter view can move the deck on meanwhile.
  */
 
 const ACTIVE = "bespoke-marp-active";
@@ -26,6 +27,12 @@ const play = async (video: HTMLVideoElement) => {
   } catch {
     // The browser blocked it, or a pause cut it short. The viewer can still press play.
   }
+};
+
+// Outside bespoke, as in a bare render, no slide is the current one, so every slide counts.
+const onCurrentSlide = (video: HTMLVideoElement) => {
+  const slide = video.closest(".bespoke-marp-slide");
+  return slide == null || slide.classList.contains(ACTIVE);
 };
 
 const openPlayer = (slideVideo: HTMLVideoElement) => {
@@ -63,7 +70,7 @@ const openPlayer = (slideVideo: HTMLVideoElement) => {
     () => {
       listeners.abort();
       slideVideo.currentTime = video.currentTime;
-      if (wasPlaying && !video.paused) void play(slideVideo);
+      if (wasPlaying && !video.paused && onCurrentSlide(slideVideo)) void play(slideVideo);
       dialog.remove();
     },
     { once: true },
