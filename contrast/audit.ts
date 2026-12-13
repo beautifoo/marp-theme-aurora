@@ -37,6 +37,7 @@ import { parseArgs } from "node:util";
 
 type Level = "aa" | "aaa";
 type Rgb = [number, number, number];
+type MaybeRgb = Rgb | null;
 type Rect = [number, number, number, number];
 
 interface SlideSize {
@@ -162,28 +163,16 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
   const found: TextRun[] = await page.evaluate(() => {
     // A transparent colour gives null. Its contrast changes with the pixels
     // behind it, so it must not pass as the solid colour.
-    const maybeParseColor = (
-      value: string,
-    ): [number, number, number] | null => {
-      const rgbMatch = value.match(/^rgba?\(([^)]+)\)$/);
-      if (rgbMatch) {
-        const [, channels] = rgbMatch;
-        const [red, green, blue, alpha = 1] = channels
-          .split(/[ ,/]+/)
-          .filter(Boolean)
-          .map(Number);
-        return alpha >= 1 ? [red, green, blue] : null;
-      }
-      const srgbMatch = value.match(/^color\(srgb ([^)]+)\)$/);
-      if (srgbMatch) {
-        const [, channels] = srgbMatch;
-        const [red, green, blue, alpha = 1] = channels
-          .split(/[ /]+/)
-          .filter(Boolean)
-          .map(Number);
-        return alpha >= 1 ? [red * 255, green * 255, blue * 255] : null;
-      }
-      return null;
+    const maybeParseColor = (value: string): MaybeRgb => {
+      const match = value.match(/^(?:rgba?\(|color\((srgb) )([^)]+)\)$/);
+      if (match == null) return null;
+      const [, srgb, channels] = match;
+      const scale = srgb == null ? 1 : 255;
+      const [red, green, blue, alpha = 1] = channels
+        .split(/[ ,/]+/)
+        .filter(Boolean)
+        .map(Number);
+      return alpha >= 1 ? [red * scale, green * scale, blue * scale] : null;
     };
     const pathTo = (element: Element | null, section: Element): string[] =>
       element == null || element === section
