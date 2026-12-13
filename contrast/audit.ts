@@ -5,9 +5,10 @@
  * then hides the text and measures each run against the pixels that were behind
  * it, so gradients, stripes and chips count. A run's ratio is taken at its 1st
  * percentile worst pixel. The page number is measured; blockquote quote marks
- * are decoration and are not. The audit lists text in a transparent colour as
- * not measured, and fails. The demo carries every slide type and layout case the
- * theme styles, so keep it that way when you change it.
+ * are decoration and are not. The audit lists text in a transparent colour, or
+ * in one it cannot read, as not measured, and fails. The demo carries every
+ * slide type and layout case the theme styles, so keep it that way when you
+ * change it.
  *
  *   npx -p @marp-team/marp-cli node contrast/audit.ts [options]
  *
@@ -161,8 +162,8 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
   await page.evaluate(() => document.fonts.ready);
 
   const found: TextRun[] = await page.evaluate(() => {
-    // A transparent colour gives null. Its contrast changes with the pixels
-    // behind it, so it must not pass as the solid colour.
+    // A transparent colour and a colour that the parser cannot read give null.
+    // Such a colour must not pass as a solid colour.
     const maybeParseColor = (value: string): MaybeRgb => {
       const match = value.match(/^(?:rgba?\(|color\((srgb) )([^)]+)\)$/);
       if (match == null) return null;
@@ -408,7 +409,7 @@ unmeasured.forEach((run) =>
   console.log(
     `not measured: "${run.text}" (slide ${run.slide + 1}), ${
       run.rgb == null
-        ? `unknown colour ${run.colorText}`
+        ? `transparent or unsupported colour ${run.colorText}`
         : "no pixels on the slide"
     }`,
   ),
