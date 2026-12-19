@@ -1,0 +1,6 @@
+[
+  {
+    "label": "Marp: render the open deck to HTML",
+    "command": "npx @marp-team/marp-cli \"$ZED_FILE\""
+  }
+]
