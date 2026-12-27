@@ -235,11 +235,12 @@ section:not(.invert, .lead) pre {
 
 /* Gaia's token colours are made for a black block, but lead slides draw it
  * white. Mixing each knob into the code text colour keeps its hue and gives
- * 7:1 or more on the dark and the white blocks alike, with a margin at 45%. */
+ * 7:1 or more on the dark and the white blocks alike, with a margin at 45%.
+ * The primary colour just misses 7:1 at 45%, so it takes 44%. */
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-type {
-  color: color-mix(in srgb, var(--color-primary) 45%, var(--color-background));
+  color: color-mix(in srgb, var(--color-primary) 44%, var(--color-background));
 }
 
 .hljs-string,
