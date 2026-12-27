@@ -222,13 +222,15 @@ section.invert:not(.lead) pre {
   --color-background: var(--color-light);
 }
 
-/* On light slides the block takes the night sky, lifted a little. */
+/* On light slides the block takes the night sky, lifted a little. The rule also
+ * sets the text colour, because a deck can define a dark slide class. */
 section:not(.invert, .lead) pre {
   --color-foreground: color-mix(
     in srgb,
     var(--color-light) 8%,
     var(--color-night)
   );
+  --color-background: var(--color-light);
 }
 
 /* Gaia's token colours are made for a black block, but lead slides draw it
