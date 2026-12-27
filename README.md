@@ -104,7 +104,8 @@ script handles videos on slides:
 - **Emphasis**: A mark is a highlighter box, and a strong word in a heading is extra bold. So neither stands apart from
   the text around it by color alone (success criterion 1.4.1).
 - **Custom colors**: The skies and accents are mixed from `--color-primary`, `--color-secondary` and `--color-tint`.
-  The levels above apply to the default palette, so run the audit again after you change it.
+  The levels above apply to the default palette, so run the audit again after you change it. A deck can set its own
+  palette on `:root` in a `<style>` block, but the audit does not measure it. A plain `section` rule has no effect.
 - **Motion**: In the HTML presenter, the horizon glow on a lead slide rises over 5 seconds when the slide opens. While
   it rises the glow is dimmer, and the audit gives the same results at the start and halfway. PDF, PNG and PPTX exports
   show the risen sky, and so do viewers who ask for reduced motion. For those viewers, slide videos also do not
