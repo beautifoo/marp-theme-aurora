@@ -104,7 +104,8 @@ script handles videos on slides:
 - **Emphasis**: A mark is a highlighter box, and a strong word in a heading is extra bold. So neither stands apart from
   the text around it by color alone (success criterion 1.4.1).
 - **Custom colors**: The skies and accents are mixed from `--color-primary`, `--color-secondary` and `--color-tint`.
-  The levels above apply to the default palette, so run the audit again after you change it.
+  The levels above apply to the default palette, so run the audit again after you change it. A deck can set its own
+  palette on `:root` in a `<style>` block, but the audit does not measure it. A plain `section` rule has no effect.
 - **Motion**: In the HTML presenter, the horizon glow on a lead slide rises over 5 seconds when the slide opens. While
   it rises the glow is dimmer, and the audit gives the same results at the start and halfway. PDF, PNG and PPTX exports
   show the risen sky, and so do viewers who ask for reduced motion. For those viewers, slide videos also do not
@@ -112,14 +113,19 @@ script handles videos on slides:
 
 ### Contrast audit
 
-`contrast/audit.ts` renders `demo.md`, then measures each text run against the pixels behind it. The demo shows every
-slide type and layout case the theme styles, so keep that when you change it. The audit needs Node 22.18 or later and
-Google Chrome.
+`contrast/audit.ts` renders `demo.md` and takes two pictures of each slide, with and without its text. Then it measures
+each text run against the pixels behind it. The demo shows every slide type and layout case the theme styles, so keep
+that when you change it. The audit needs Node 22.18 or later and Google Chrome.
+
+The audit exits with 1 if a text fails or runs off its slide, and with 2 if it cannot do what you ask. To audit a
+changed copy of the theme, add `--theme <css>`. The audit does not measure a theme that is not a copy of Aurora. The
+comment at the top of the file names the limits of the audit.
 
 ```sh
 npx -p @marp-team/marp-cli node contrast/audit.ts                           # AA, 1280×720
 npx -p @marp-team/marp-cli node contrast/audit.ts --level aaa               # AAA, 1280×720
 npx -p @marp-team/marp-cli node contrast/audit.ts --size 16:9 --scale 0.5   # AA, 4K deck on a 1080p screen
+npx -p @marp-team/marp-cli node --test contrast/audit.test.ts               # tests of the audit itself
 ```
 
 ## Extensions

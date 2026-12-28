@@ -217,3 +217,24 @@ Both classes at once: code chips like `this` and code blocks stay white.
 ```js
 const classes = ["lead", "invert"] // both at once
 ```
+
+---
+
+<!-- _class: lead -->
+
+## Table on a **Lead** Slide
+
+| <mark>Marked</mark> | Plain |
+|---------------------|-------|
+| One                 | Two   |
+
+---
+
+## A **Strong** Word and a <mark>**Mark**</mark>
+
+A <mark>mark with [a link](https://example.com) and **strong**</mark> word
+
+```diff
++ added line
+- removed line
+```
