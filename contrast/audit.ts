@@ -378,6 +378,9 @@ const runs = await (async () => {
     return await auditDeck(browser);
   } finally {
     await browser.close();
+    // Chrome starts its updater after some 20 seconds. The updater keeps these
+    // open, and Node would wait for it.
+    browser.process().stdio.forEach((stream) => stream?.destroy());
   }
 })();
 
