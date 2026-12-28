@@ -89,8 +89,10 @@ const { level } = options;
 if (!isLevel(level))
   throw new Error(`--level must be aa or aaa, not "${level}"`);
 const scale = Number(options.scale);
-if (!(scale > 0))
-  throw new Error(`--scale must be above 0, not "${options.scale}"`);
+if (!Number.isFinite(scale) || scale <= 0)
+  throw new Error(
+    `--scale must be a finite number above 0, not "${options.scale}"`,
+  );
 
 // npx -p puts marp on the PATH; puppeteer-core is one of its dependencies.
 const marp = spawnSync("sh", ["-c", "command -v marp"], {

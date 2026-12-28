@@ -164,4 +164,11 @@ describe("contrast audit", { concurrency: 4 }, () => {
       /^exit 2\n--scale must be/,
     );
   });
+
+  it("stops on a scale without a limit", async () => {
+    assert.match(
+      await audit({ options: ["--scale", "Infinity"] }),
+      /^exit 2\n--scale must be/,
+    );
+  });
 });
