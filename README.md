@@ -117,6 +117,9 @@ script handles videos on slides:
 slide type and layout case the theme styles, so keep that when you change it. The audit needs Node 22.18 or later and
 Google Chrome.
 
+The audit exits with 1 if a text fails, and with 2 if it cannot do what you ask. To audit a changed copy of the theme,
+add `--theme <css>`. The audit does not measure a theme that is not a copy of Aurora.
+
 ```sh
 npx -p @marp-team/marp-cli node contrast/audit.ts                           # AA, 1280×720
 npx -p @marp-team/marp-cli node contrast/audit.ts --level aaa               # AAA, 1280×720

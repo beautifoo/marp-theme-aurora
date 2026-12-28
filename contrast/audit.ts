@@ -13,12 +13,16 @@
  *   npx -p @marp-team/marp-cli node contrast/audit.ts [options]
  *
  * Options:
- *   --theme <css>    theme to audit (default: marp-aurora-theme.css)
+ *   --theme <css>    copy of the Aurora theme to audit (default:
+ *                    marp-aurora-theme.css)
  *   --size 16:9|4:3  render at the theme's size preset (the 4K slides)
  *   --scale <n>      judge text at n times its size, e.g. 0.5 for a 4K deck on a
  *                    1080p screen, where less text counts as large
  *   --level aa|aaa   list the runs failing this level and exit with 1 if there
  *                    are any (default: aa)
+ *
+ * Exits with 1 if a text fails or is not measured, and with 2 if the audit
+ * cannot do what you ask.
  *
  * Needs Node 22.18 or later, and Chrome; set CHROME_PATH if it is not at the
  * macOS default.
@@ -77,6 +81,12 @@ const requiredRatio = (level: Level, large: boolean) =>
 const toHex = (rgb: Rgb) =>
   `#${rgb.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 
+// Exit code 1 means unreadable text, so a failure of the audit exits with 2.
+process.on("uncaughtException", ({ message }) => {
+  console.error(message);
+  process.exit(2);
+});
+
 const root = resolve(import.meta.dirname, "..");
 const { values: options } = parseArgs({
   options: {
@@ -87,11 +97,11 @@ const { values: options } = parseArgs({
   },
 });
 const { level } = options;
-if (!isLevel(level)) {
-  console.error(`--level must be aa or aaa, not "${level}"`);
-  process.exit(2);
-}
+if (!isLevel(level))
+  throw new Error(`--level must be aa or aaa, not "${level}"`);
 const scale = Number(options.scale);
+if (!(scale > 0))
+  throw new Error(`--scale must be above 0, not "${options.scale}"`);
 
 const deck = join(root, "demo.md");
 
@@ -99,12 +109,10 @@ const deck = join(root, "demo.md");
 const marp = spawnSync("sh", ["-c", "command -v marp"], {
   encoding: "utf8",
 }).stdout.trim();
-if (!marp) {
-  console.error(
+if (!marp)
+  throw new Error(
     "marp not found: run with npx -p @marp-team/marp-cli node contrast/audit.ts",
   );
-  process.exit(2);
-}
 const puppeteer = createRequire(realpathSync(marp))("puppeteer-core");
 
 const tmp = mkdtempSync(join(tmpdir(), "aurora-contrast-"));
@@ -142,6 +150,14 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
 
   const page = await browser.newPage();
   await page.goto(`file://${html}`, { waitUntil: "networkidle0" });
+  // Marp skips a theme or a size that it cannot use, without an error.
+  const used = await page.$eval("section", ({ dataset }) => ({ ...dataset }));
+  if (used.theme !== "aurora")
+    throw new Error(
+      `--theme must be a copy of Aurora, not "${options.theme}", and demo.md must use it`,
+    );
+  if (options.size != null && used.size !== options.size)
+    throw new Error(`--size must be 16:9 or 4:3, not "${options.size}"`);
   // The bare template sizes every slide to the viewport; give each its own size instead.
   const widths: number[] = await page.evaluate(() =>
     [...document.querySelectorAll("svg[data-marpit-svg]")].map((svg) => {
