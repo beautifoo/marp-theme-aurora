@@ -18,6 +18,7 @@ This slide demonstrates:
   - Nested item
     - Deeply nested item
 - **Bold**, *Italic*, and ~~Strikethrough~~
+- Emoji like 🚀 at the size of the text
 - Link to [somewhere](https://lorenzopieri.dev)
 
 ---
@@ -60,7 +61,11 @@ function greet(name, times = 2) {
 > Design is not just what it looks like and feels like. Design is how it works.
 > — Steve Jobs
 >
-> > A quote inside a quote keeps the outer stripe only.
+> > A quote inside a quote stays on the same grey.
+>
+> | Looks | Works |
+> |-------|-------|
+> | Nice  | Well  |
 
 ---
 
@@ -85,6 +90,12 @@ function greet(name, times = 2) {
 - ### Strong
 
   One **bold** claim
+
+---
+
+## Picture
+
+![A dawn over dark hills](media/dawn.svg)
 
 ---
 
@@ -124,17 +135,19 @@ _footer: Footer with a `chip` -->
 
 ## Code on a Lead Slide
 
-```js
-"use strict"
-// Greet someone, without the spaces
-const spaces = /\s+/g
-function greet(name, times = 2) {
-  return `Hi ${name.replace(spaces, "")}! `.repeat(times)
-}
+```md
+# Release notes
+> Short and clear
+- Read [the docs](https://example.com)
 ```
 
-```css
-#app .card:hover { color: crimson; padding: 0.5em; }
+```handlebars
+<style>a { color: crimson; }</style>
+<p>{{name}} &amp; friends</p>
+```
+
+```java
+final boolean done = true;
 ```
 
 ---
