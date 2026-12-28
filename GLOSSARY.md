@@ -13,8 +13,8 @@ The deck that shows every **slide type** and every layout case that the theme st
 _Avoid_: example deck, stress deck
 
 **Contrast audit**:
-The check of the **demo** against the WCAG contrast levels. It passes only if every **text run** is measured and
-readable.
+The check of the **demo**, with each slide as every **slide type**, against the WCAG contrast levels. It passes only if
+every **text run** is measured and readable.
 _Avoid_: contrast test, linter
 
 **Text run**:

@@ -12,6 +12,10 @@
  * slide type and layout case the theme styles, so keep it that way when you
  * change it.
  *
+ * The audit measures the whole deck once as each slide type. A slide keeps its
+ * type if it has a colour or background directive, a background picture, a scoped
+ * style or a class of its own.
+ *
  * The audit does not notice when text lies on other text, or when only a part of
  * a line is covered or faded. It does not measure formulas, or words in form
  * fields and pictures. It judges text that Marp shrinks to fit at its CSS size.
@@ -46,6 +50,7 @@ type Rect = [number, number, number, number];
 
 interface TextRun {
   slide: number;
+  type: string;
   text: string;
   path: string;
   color: string;
@@ -129,7 +134,10 @@ const marpResult = spawnSync(
 );
 if (marpResult.status !== 0) throw new Error(marpResult.stderr);
 
-const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
+const auditDeck = async (
+  browser,
+  type: string,
+): Promise<(TextRun & Measure)[]> => {
   const page = await browser.newPage();
   // The deck's relative paths start at its folder.
   await page.goto(pathToFileURL(join(root, "/")).href);
@@ -142,6 +150,32 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
     );
   if (options.size != null && used.size !== options.size)
     throw new Error(`--size must be 16:9 or 4:3, not "${options.size}"`);
+  // The demo shows most kinds of text on some slide types only. A slide with a
+  // look of its own is measured as its own type, and is empty for the others.
+  await page.$$eval(
+    "svg[data-marpit-svg]",
+    (slides: Element[], type: string) =>
+      slides.forEach((slide) => {
+        const section = slide.querySelector("section");
+        if (section == null) return;
+        const { classList, dataset } = section;
+        const names = ["lead", "invert"];
+        const hasOwnLook =
+          [...classList].some((name) => !names.includes(name)) ||
+          Object.keys(dataset).some((name) =>
+            /^(color|background|marpitScope|marpitAdvancedBackground)/.test(
+              name,
+            ),
+          );
+        if (!hasOwnLook)
+          names.forEach((name) => classList.toggle(name, type.includes(name)));
+        else if (
+          names.some((name) => classList.contains(name) !== type.includes(name))
+        )
+          slide.replaceChildren();
+      }),
+    type,
+  );
   const slides = await page.$$("svg[data-marpit-svg]");
   const { width, height } = await page.$eval(
     "svg[data-marpit-svg]",
@@ -232,6 +266,7 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
       return [
         {
           slide: Math.round(slideTop / height),
+          type,
           text: /^section[^>]*>::after/.test(path)
             ? "page number"
             : text.trim().replaceAll(/\s+/g, " ").slice(0, 40),
@@ -365,6 +400,7 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
       found.filter((run) => run.slide === slide),
     ),
   );
+  await page.close();
   return measured.flat();
 };
 
@@ -375,9 +411,17 @@ const browser = await puppeteer.launch({
 });
 const runs = await (async () => {
   try {
-    return await auditDeck(browser);
+    const types = ["light", "lead", "invert", "lead invert"];
+    // One after the other: side by side, readable code blocks fail.
+    const decks = await Array.fromAsync(types, (type) =>
+      auditDeck(browser, type),
+    );
+    return decks.flat();
   } finally {
     await browser.close();
+    // Chrome starts its updater after some 20 seconds. The updater keeps these
+    // open, and Node would wait for it.
+    browser.process().stdio.forEach((stream) => stream?.destroy());
   }
 })();
 
@@ -404,7 +448,7 @@ console.log(
 );
 unmeasured.forEach((run) =>
   console.log(
-    `not measured: "${run.text}" (slide ${run.slide + 1}), runs off its slide`,
+    `not measured: "${run.text}" (slide ${run.slide + 1}, ${run.type}), runs off its slide`,
   ),
 );
 
@@ -412,7 +456,7 @@ failing
   .toSorted((a, b) => (a.ratio ?? 0) - (b.ratio ?? 0))
   .forEach((run) =>
     console.log(
-      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.path}|${run.colors} ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (slide ${run.slide + 1})`,
+      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.path}|${run.colors} ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (slide ${run.slide + 1}, ${run.type})`,
     ),
   );
 
