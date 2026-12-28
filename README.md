@@ -5,7 +5,7 @@
 ## Features
 
 - **Customizable Colors and Fonts**: Built with Gaia-compatible variables for easy customization.
-- **Code Blocks**: Styled for readability with a highlight stripe.
+- **Code Blocks**: Styled for readability with a stripe: the highlight color, or black on `lead` slides.
 - **Tables and Blockquotes**: Clean and professional formatting.
 - **Slide Variants**: A dawn-sky `lead` and a night-sky `invert` for emphasis.
 - **Accessible Contrast**: WCAG AAA contrast at the default size. See [Accessibility](#accessibility).
@@ -47,7 +47,7 @@ Check out the [demo.md](demo.md) file for an example presentation using the Auro
 ## Card Grid
 
 A list whose items each start with an `###` heading becomes a grid of cards, at most 3 to a row. The heading is the
-card's title, small, bold and grey. The rest of the card has one text size.
+card's title, small, bold and grey (white on `lead` slides). The rest of the card has one text size.
 
 ```markdown
 - ### Layout
