@@ -125,6 +125,7 @@ comment at the top of the file names the limits of the audit.
 npx -p @marp-team/marp-cli node contrast/audit.ts                           # AA, 1280×720
 npx -p @marp-team/marp-cli node contrast/audit.ts --level aaa               # AAA, 1280×720
 npx -p @marp-team/marp-cli node contrast/audit.ts --size 16:9 --scale 0.5   # AA, 4K deck on a 1080p screen
+npx -p @marp-team/marp-cli node --test contrast/audit.test.ts               # tests of the audit itself
 ```
 
 ## Extensions
