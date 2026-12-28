@@ -73,9 +73,9 @@ From another folder, pass it with `--config-file path/to/.marprc.yml`.
 
 ## Slide Videos
 
-The `.marprc.yml` also loads `marp-engine.ts`, which adds `marp-slide-video.ts` to each deck. The engine needs Node
-22.18 or later. Node prints one `ExperimentalWarning` about `stripTypeScriptTypes` per run, which is harmless. The
-script handles videos on slides:
+The `.marprc.yml` also loads `marp-engine.ts`, which adds `marp-slide-video.ts` and its styles,
+`marp-slide-video.css`, to each deck. The engine needs Node 22.18 or later. Node prints one `ExperimentalWarning` about
+`stripTypeScriptTypes` per run, which is harmless. The script handles videos on slides:
 
 ```html
 <video data-autoplay src="./clip.mp4" poster="./clip.png" width="854"></video>
@@ -84,14 +84,23 @@ script handles videos on slides:
 - **Size**: A video is centered and shows at its file's size, but never wider than the slide. Under a one-line
   heading, a 16:9 video fits at a width of 854 or less, or 720 or less with a one-line caption below it. Set the size
   with `width`: the theme sets `height: auto`, so a `height` attribute has no effect.
-- **Autoplay** (opt-in with `data-autoplay`): The video plays muted from the start when its slide comes up, and pauses
-  when the deck moves on. Only in the audience window, not in the presenter view, and not for viewers who ask for
-  reduced motion. They can still click the video to open the full-window player.
+- **Autoplay** (opt-in with `data-autoplay`, which needs `html: true` in the config): The video plays muted from the
+  start when its slide comes up, and pauses when the deck moves on. Only in the audience window, not in the presenter
+  view, and not for viewers who ask for reduced motion. They can still click the video to open the full-window player.
 - **Full-window player**: In the audience window, a click on any slide video opens it full-window with working
   controls, at the same position, and it starts to play. Esc or a click on the backdrop closes it, and the slide video
   moves to where the full-window one stopped.
 - **No inline controls**: Native video controls do not work well inside Marp's scaled slides, so the script removes
   them. Without the engine, a video shows native controls only if it has the `controls` attribute.
+
+When you give Marp this whole folder, with `-I .` or `--server .`, it warns that it cannot register
+`marp-slide-video.css` as a theme. The file is not a theme, and the decks are right.
+
+The tests of the player need Google Chrome:
+
+```sh
+npx -p @marp-team/marp-cli node --test marp-slide-video.test.ts
+```
 
 ## Accessibility
 
