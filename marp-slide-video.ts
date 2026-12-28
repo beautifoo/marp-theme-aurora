@@ -84,8 +84,6 @@ const openPlayer = (slideVideo: HTMLVideoElement) => {
 document
   .querySelectorAll<HTMLVideoElement>("foreignObject video")
   .forEach((video) => {
-    // The theme reads this attribute for its zoom-in cursor.
-    video.dataset.marpVideoOverlay = "";
     video.removeAttribute("controls");
     video.addEventListener("click", () => openPlayer(video));
   });

@@ -377,16 +377,6 @@ section::after {
   font-weight: bold;
 }
 
-/* Video
- *
- * marp-slide-video.ts removes the native controls of each slide video and
- * marks it, and a click opens a full-window player. Its header tells why.
- * A marked video gets a zoom-in cursor. Without the engine, no video is
- * marked. */
-section video[data-marp-video-overlay] {
-  cursor: zoom-in;
-}
-
 /* Images and videos
  *
  * Centre every image and video on a line of its own. Marpit renders an image as

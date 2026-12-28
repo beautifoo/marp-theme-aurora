@@ -73,9 +73,9 @@ From another folder, pass it with `--config-file path/to/.marprc.yml`.
 
 ## Slide Videos
 
-The `.marprc.yml` also loads `marp-engine.ts`, which adds `marp-slide-video.ts` to each deck. The engine needs Node
-22.18 or later. Node prints one `ExperimentalWarning` about `stripTypeScriptTypes` per run, which is harmless. The
-script handles videos on slides:
+The `.marprc.yml` also loads `marp-engine.ts`, which adds `marp-slide-video.ts` and its styles,
+`marp-slide-video.css`, to each deck. The engine needs Node 22.18 or later. Node prints one `ExperimentalWarning` about
+`stripTypeScriptTypes` per run, which is harmless. The script handles videos on slides:
 
 ```html
 <video data-autoplay src="./clip.mp4" poster="./clip.png" width="854"></video>
@@ -92,6 +92,9 @@ script handles videos on slides:
   moves to where the full-window one stopped.
 - **No inline controls**: Native video controls do not work well inside Marp's scaled slides, so the script removes
   them. Without the engine, a video shows native controls only if it has the `controls` attribute.
+
+When you give Marp this whole folder, with `-I .` or `--server .`, it warns that it cannot register
+`marp-slide-video.css` as a theme. The file is not a theme, and the decks are right.
 
 The tests of the player need Google Chrome:
 
