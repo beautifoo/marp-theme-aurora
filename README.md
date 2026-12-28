@@ -122,9 +122,10 @@ npx -p @marp-team/marp-cli node --test marp-slide-video.test.ts
 
 ### Contrast audit
 
-`contrast/audit.ts` renders `demo.md` and takes two pictures of each slide, with and without its text. Then it measures
-each text run against the pixels behind it. The demo shows every slide type and layout case the theme styles, so keep
-that when you change it. The audit needs Node 22.18 or later and Google Chrome.
+`contrast/audit.ts` renders `demo.md` and tries each slide as every slide type: light, lead, invert, and lead with
+invert. A slide that sets its own colors keeps its type. The audit takes two pictures of each, with and without the
+text. Then it measures each text run against the pixels behind it. The demo shows every kind of text and layout case the
+theme styles, so keep that when you change it. The audit needs Node 22.18 or later and Google Chrome.
 
 The audit exits with 1 if a text fails or runs off its slide, and with 2 if it cannot do what you ask. To audit a
 changed copy of the theme, add `--theme <css>`. The audit does not measure a theme that is not a copy of Aurora. The

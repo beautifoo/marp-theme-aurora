@@ -8,9 +8,10 @@
  * counts, so faded and covered text fails. A line's ratio is taken at its 1st
  * percentile worst pixel. The page number and other words that CSS adds are
  * measured; quote marks and bullets are decoration and are not. Text that runs
- * off its slide is listed as not measured, and fails. The demo carries every
- * slide type and layout case the theme styles, so keep it that way when you
- * change it.
+ * off its slide is listed as not measured, and fails. The audit tries each slide
+ * as every slide type, except a slide that sets its own colours. The demo carries
+ * every kind of text and layout case the theme styles, so keep it that way when
+ * you change it.
  *
  * The audit does not notice when text lies on other text, or when only a part of
  * a line is covered or faded. It does not measure formulas, or words in form
@@ -46,6 +47,7 @@ type Rect = [number, number, number, number];
 
 interface TextRun {
   slide: number;
+  slideName: string;
   text: string;
   path: string;
   color: string;
@@ -133,7 +135,7 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
   const page = await browser.newPage();
   // The deck's relative paths start at its folder.
   await page.goto(pathToFileURL(join(root, "/")).href);
-  await page.setContent(marpResult.stdout, { waitUntil: "networkidle0" });
+  await page.setContent(marpResult.stdout, { waitUntil: "domcontentloaded" });
   // Marp skips a theme or a size that it cannot use, without an error.
   const used = await page.$eval("section", ({ dataset }) => ({ ...dataset }));
   if (used.theme !== "aurora")
@@ -142,6 +144,30 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
     );
   if (options.size != null && used.size !== options.size)
     throw new Error(`--size must be 16:9 or 4:3, not "${options.size}"`);
+  // The demo shows most kinds of text on some slide types only, so a copy of each
+  // slide shows them on every type. Colours that a slide sets for itself fit only
+  // its own type.
+  const slideNames: string[] = await page.$$eval(
+    "svg[data-marpit-svg]",
+    (slides: Element[]) =>
+      slides.flatMap((slide, index) => {
+        const name = `slide ${index + 1}`;
+        const ownColors =
+          "section:is([data-color], [data-background-color], [data-background-image], [data-marpit-advanced-background])";
+        if (slide.querySelector(ownColors) != null) return [name];
+        const types = ["light", "lead", "invert", "lead invert"];
+        const copies = types.map((type) => {
+          const copy = document.importNode(slide, true);
+          const classes = copy.querySelector("section")?.classList;
+          classes?.toggle("lead", type.includes("lead"));
+          classes?.toggle("invert", type.includes("invert"));
+          return copy;
+        });
+        slide.replaceWith(...copies);
+        return types.map((type) => `${name}, ${type}`);
+      }),
+  );
+  await page.waitForNetworkIdle();
   const slides = await page.$$("svg[data-marpit-svg]");
   const { width, height } = await page.$eval(
     "svg[data-marpit-svg]",
@@ -229,9 +255,11 @@ const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
         ]);
       // Nobody sees a text without a size, such as a zero-width space.
       if (!rects.length) return [];
+      const slide = Math.round(slideTop / height);
       return [
         {
-          slide: Math.round(slideTop / height),
+          slide,
+          slideName: slideNames.at(slide) ?? "",
           text: /^section[^>]*>::after/.test(path)
             ? "page number"
             : text.trim().replaceAll(/\s+/g, " ").slice(0, 40),
@@ -407,7 +435,7 @@ console.log(
 );
 unmeasured.forEach((run) =>
   console.log(
-    `not measured: "${run.text}" (slide ${run.slide + 1}), runs off its slide`,
+    `not measured: "${run.text}" (${run.slideName}), runs off its slide`,
   ),
 );
 
@@ -415,7 +443,7 @@ failing
   .toSorted((a, b) => (a.ratio ?? 0) - (b.ratio ?? 0))
   .forEach((run) =>
     console.log(
-      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.path}|${run.colors} ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (slide ${run.slide + 1})`,
+      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.path}|${run.colors} ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (${run.slideName})`,
     ),
   );
 

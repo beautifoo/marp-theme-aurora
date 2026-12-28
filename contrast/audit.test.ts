@@ -118,6 +118,19 @@ describe("contrast audit", { concurrency: 4 }, () => {
     assert.match(await audit({ css }), /^exit 1\n[^]*"page number"/);
   });
 
+  it("fails on dark text on a slide type that the demo does not show it on", async () => {
+    const css = "section.lead.invert { --color-card-title: #333333; }";
+    assert.match(
+      await audit({ css }),
+      /^exit 1\n[^]*"Layout" \(slide \d+, lead invert\)/,
+    );
+  });
+
+  it("does not change the type of a slide with its own colours", async () => {
+    const slide = "<!-- _backgroundColor: '#fde68a' -->\n\n## Own background";
+    assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
+  });
+
   it("fails on grey text on a background picture", async () => {
     const slide =
       "![bg](media/clip.jpg)\n\n<!-- _color: '#555555' -->\n\n## Grey title";
