@@ -2,7 +2,7 @@
  * the page of each deck. The rules are not in the theme, because Marpit scopes every theme
  * rule to the slide section, and no such rule can match the <dialog> under <body>. The
  * cursor is here too, because a click opens nothing in a deck without the engine. */
-foreignObject video {
+:where(foreignObject video) {
   cursor: zoom-in;
 }
 

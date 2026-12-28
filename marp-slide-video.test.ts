@@ -194,6 +194,15 @@ describe("slide video player", () => {
     );
   });
 
+  it("gives way to a cursor rule that Marpit does not scope", async () => {
+    const page = await open();
+    await page.addStyleTag({ content: "section video { cursor: help; }" });
+    assert.equal(
+      await page.$eval(AUTOPLAY, (video) => getComputedStyle(video).cursor),
+      "help",
+    );
+  });
+
   it("hides the mouse pointer on the slide when the mouse rests", async () => {
     const page = await open();
     await page.hover(AUTOPLAY);
