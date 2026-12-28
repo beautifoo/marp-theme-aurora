@@ -60,7 +60,7 @@ function greet(name, times = 2) {
 > Design is not just what it looks like and feels like. Design is how it works.
 > — Steve Jobs
 >
-> > A quote inside a quote keeps the outer stripe only.
+> > A quote inside a quote stays on the same grey.
 
 ---
 
