@@ -9,7 +9,7 @@ The look of a whole slide: light, invert, lead, or lead and invert together.
 _Avoid_: kind, variant
 
 **Demo**:
-The deck that shows every **slide type**, and every layout case that the theme styles on at least one of them.
+The deck that shows every **slide type** and every layout case that the theme styles.
 _Avoid_: example deck, stress deck
 
 **Contrast audit**:

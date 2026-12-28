@@ -126,23 +126,29 @@ describe("contrast audit", { concurrency: 4 }, () => {
     );
   });
 
-  it("does not change the type of a slide with its own colours", async () => {
-    const slide = "<!-- _backgroundColor: '#fde68a' -->\n\n## Own background";
+  it("does not change the type of a slide with a look of its own", async () => {
+    const slide = [
+      "<!-- _color: '#222222' -->\n\n## Own colour",
+      "<!-- _backgroundColor: '#fde68a' -->\n\n## Own background",
+      "<!-- _backgroundImage: 'linear-gradient(#fde68a, #fde68a)' -->\n\n## Own picture",
+      "<style scoped>section { background: #fde68a; }</style>\n\n## Own style",
+      "<style>section.sand { background: #fde68a; }</style>\n\n<!-- _class: sand -->\n\n## Own class",
+    ].join("\n\n---\n\n");
     assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
   });
 
-  it("passes a code block in the colours of a deck's own slide type", async () => {
+  it("passes a code block in a deck's own colours on an invert slide", async () => {
     const slide = `<style>
       section.mint { --color-code-block: #f0fdf8; --color-code-text: #00140f; }
-      </style>\n\n<!-- _class: mint -->\n\n\`\`\`js\nconst name = "mint"\n\`\`\``;
+      </style>\n\n<!-- _class: invert mint -->\n\n\`\`\`js\nconst name = "mint"\n\`\`\``;
     assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
   });
 
-  it("passes raw code in the colours of a deck's own slide type", async () => {
+  it("passes raw code in a deck's own colours on a lead slide", async () => {
     const slide = `<style>
       section.mint { --color-code-inline: #f0fdf8; }
       section.mint > code { background: #00140f; }
-      </style>\n\n<!-- _class: mint -->\n\n<code>\nnpm install\n</code>`;
+      </style>\n\n<!-- _class: lead mint -->\n\n<code>\nnpm install\n</code>`;
     assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
   });
 
