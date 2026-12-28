@@ -83,7 +83,8 @@ section {
     var(--color-foreground) 70%,
     var(--color-background)
   );
-  /* Code: a block in the night sky, lifted a little, and inline code. */
+  /* Code: a block in the night sky, lifted a little, and the text of inline
+   * code. */
   --color-code-block: color-mix(
     in srgb,
     var(--color-light) 8%,
@@ -201,7 +202,9 @@ section.invert {
   color-scheme: dark;
 }
 
-section.invert:not(.lead) {
+/* The weak selector lets lead slides keep their white block, and lets a deck's
+ * own slide type set another colour. */
+section:where(.invert) {
   --color-code-block: var(--color-dark);
 }
 
@@ -227,7 +230,9 @@ pre {
   font-family: var(--font-mono);
 }
 
-:not(pre) > code {
+/* Marp puts "section" in front, so ":not(pre) > code" would miss code that is
+ * directly on the slide. */
+code:where(:not(pre > code)) {
   --color-background: var(--color-code-inline);
 }
 
