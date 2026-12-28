@@ -84,9 +84,9 @@ script handles videos on slides:
 - **Size**: A video is centered and shows at its file's size, but never wider than the slide. Under a one-line
   heading, a 16:9 video fits at a width of 854 or less, or 720 or less with a one-line caption below it. Set the size
   with `width`: the theme sets `height: auto`, so a `height` attribute has no effect.
-- **Autoplay** (opt-in with `data-autoplay`): The video plays muted from the start when its slide comes up, and pauses
-  when the deck moves on. Only in the audience window, not in the presenter view, and not for viewers who ask for
-  reduced motion. They can still click the video to open the full-window player.
+- **Autoplay** (opt-in with `data-autoplay`, which needs `html: true` in the config): The video plays muted from the
+  start when its slide comes up, and pauses when the deck moves on. Only in the audience window, not in the presenter
+  view, and not for viewers who ask for reduced motion. They can still click the video to open the full-window player.
 - **Full-window player**: In the audience window, a click on any slide video opens it full-window with working
   controls, at the same position, and it starts to play. Esc or a click on the backdrop closes it, and the slide video
   moves to where the full-window one stopped.

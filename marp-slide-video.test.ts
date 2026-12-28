@@ -21,6 +21,7 @@ interface View {
   slide?: number;
   view?: string;
   reducedMotion?: boolean;
+  deck?: string;
 }
 
 const root = import.meta.dirname;
@@ -75,6 +76,12 @@ describe("slide video player", () => {
     await cp(join(root, "media"), join(copy, "media"), { recursive: true });
     await writeFile(join(copy, "deck.md"), deck);
     render("deck.html", "--config-file", join(root, ".marprc.yml"));
+    render(
+      "strict.html",
+      "--no-config-file",
+      "--engine",
+      join(root, "marp-engine.ts"),
+    );
     browser = await puppeteer.launch({
       executablePath:
         process.env.CHROME_PATH ??
@@ -91,6 +98,7 @@ describe("slide video player", () => {
     slide = 2,
     view = "",
     reducedMotion = false,
+    deck = "deck.html",
   }: View = {}) => {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
@@ -98,7 +106,7 @@ describe("slide video player", () => {
       await page.emulateMediaFeatures([
         { name: "prefers-reduced-motion", value: "reduce" },
       ]);
-    const url = pathToFileURL(join(copy, "deck.html"));
+    const url = pathToFileURL(join(copy, deck));
     url.search = view && `view=${view}`;
     url.hash = `${slide}`;
     await page.goto(url.href);
@@ -232,6 +240,11 @@ describe("slide video player", () => {
     const page = await open();
     const video = await openPlayer(page);
     assert.equal(await video.evaluate(({ controls }) => controls), true);
+  });
+
+  it("opens without `html: true` in the config", async () => {
+    const page = await open({ deck: "strict.html" });
+    assert.ok(await openPlayer(page));
   });
 
   it("keeps the arrow keys from the deck while it is open", async () => {

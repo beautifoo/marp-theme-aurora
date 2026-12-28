@@ -8,28 +8,24 @@
  * engine says so and leaves the script out, so the deck still renders.
  *
  * The player's styles go in the page, not in the Marpit theme: Marpit scopes every theme
- * rule to the slide section, so no theme rule can match the <dialog> under <body>. They
- * avoid `>` because Marp HTML-escapes it in an injected block of styles.
+ * rule to the slide section, so no theme rule can match the <dialog> under <body>.
  */
 import { readFile } from "node:fs/promises";
 // The default export, not a named import: a named import of a missing export fails as the
 // module loads, before any catch can run.
 import module from "node:module";
 
-interface Token {
-  content: string;
-}
-
 interface StateCore {
   inlineMode: boolean;
-  tokens: Token[];
-  Token: new (type: string, tag: string, nesting: number) => Token;
+  tokens: unknown[];
+  Token: new (type: string, tag: string, nesting: number) => unknown;
 }
 
 interface MarkdownIt {
   core: {
     ruler: { push: (name: string, rule: (state: StateCore) => void) => void };
   };
+  renderer: { rules: Record<string, () => string> };
 }
 
 interface EngineContext {
@@ -82,22 +78,14 @@ const maybeScript = maybeStripTypes(
   await readFile(new URL("./marp-slide-video.ts", import.meta.url), "utf8"),
 );
 
-const htmlBlock = (state: StateCore, content: string) => {
-  const token = new state.Token("html_block", "", 0);
-  token.content = content;
-  return token;
-};
-
 export default ({ marp }: EngineContext) =>
   marp.use((md) => {
+    // A token type of its own, because Marp filters and escapes the HTML of an html_block.
+    md.renderer.rules.marp_slide_video = () =>
+      `${STYLE}\n<script type="module">\n${maybeScript}</script>`;
     md.core.ruler.push("marp_slide_video", (state) => {
       // Header and footer directives render inline and run this chain too: inject once per deck.
       if (state.inlineMode || maybeScript == null) return;
-      // The script gets a block of its own: Marp escapes `>` in a block that mixes it with
-      // other tags, which would break every arrow function.
-      state.tokens.push(
-        htmlBlock(state, STYLE),
-        htmlBlock(state, `<script type="module">\n${maybeScript}</script>`),
-      );
+      state.tokens.push(new state.Token("marp_slide_video", "", 0));
     });
   });
