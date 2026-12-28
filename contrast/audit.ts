@@ -1,14 +1,20 @@
 /**
  * WCAG contrast audit for the Aurora theme.
  *
- * Renders demo.md with Marp, reads every text run's colour, size and weight,
- * then hides the text and measures each run against the pixels that were behind
- * it, so gradients, stripes and chips count. A run's ratio is taken at its 1st
- * percentile worst pixel. The page number is measured; blockquote quote marks
- * are decoration and are not. The audit lists text in a transparent colour, or
- * in one it cannot read, as not measured, and fails. The demo carries every
+ * Renders demo.md with Marp, lists every text in it, and takes two pictures of
+ * each slide: with its text, and without it. Each line of text is measured
+ * against the pixels behind it, so gradients, stripes and chips count. The audit
+ * takes the text colour from the picture and from CSS, and the lower ratio
+ * counts, so faded and covered text fails. A line's ratio is taken at its 1st
+ * percentile worst pixel. The page number and other words that CSS adds are
+ * measured; quote marks and bullets are decoration and are not. Text that runs
+ * off its slide is listed as not measured, and fails. The demo carries every
  * slide type and layout case the theme styles, so keep it that way when you
  * change it.
+ *
+ * The audit does not notice when text lies on other text, or when only a part of
+ * a line is covered or faded. It does not measure formulas, or words in form
+ * fields and pictures. It judges text that Marp shrinks to fit at its CSS size.
  *
  *   npx -p @marp-team/marp-cli node contrast/audit.ts [options]
  *
@@ -28,44 +34,30 @@
  * macOS default.
  */
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 type Level = "aa" | "aaa";
 type Rgb = [number, number, number];
-type MaybeRgb = Rgb | null;
 type Rect = [number, number, number, number];
-
-interface SlideSize {
-  width: number;
-  height: number;
-  top: number;
-}
 
 interface TextRun {
   slide: number;
-  kind: "lead" | "invert" | "light";
   text: string;
   path: string;
-  colorText: string;
-  rgb: Rgb | null;
+  color: string;
   size: number;
   weight: number;
   rects: Rect[];
 }
 
-interface MeasuredRun extends TextRun {
+interface Measure {
   ratio: number | null;
-  background: Rgb | null;
+  /** The colour of the text and the colour behind it. */
+  colors: string;
 }
 
 const isLevel = (value: string): value is Level =>
@@ -77,9 +69,6 @@ const isLarge = (size: number, weight: number) =>
 
 const requiredRatio = (level: Level, large: boolean) =>
   level === "aa" ? (large ? 3 : 4.5) : large ? 4.5 : 7;
-
-const toHex = (rgb: Rgb) =>
-  `#${rgb.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 
 // Exit code 1 means unreadable text, so a failure of the audit exits with 2.
 process.on("uncaughtException", ({ message }) => {
@@ -103,8 +92,6 @@ const scale = Number(options.scale);
 if (!(scale > 0))
   throw new Error(`--scale must be above 0, not "${options.scale}"`);
 
-const deck = join(root, "demo.md");
-
 // npx -p puts marp on the PATH; puppeteer-core is one of its dependencies.
 const marp = spawnSync("sh", ["-c", "command -v marp"], {
   encoding: "utf8",
@@ -115,41 +102,36 @@ if (!marp)
   );
 const puppeteer = createRequire(realpathSync(marp))("puppeteer-core");
 
-const tmp = mkdtempSync(join(tmpdir(), "aurora-contrast-"));
+// The size presets live in the theme. Marp uses the last size that a deck names.
+const sizeDirective =
+  options.size == null ? "" : `\n\n<!-- size: ${options.size} -->\n`;
+const marpResult = spawnSync(
+  marp,
+  [
+    "--no-config-file",
+    "--html",
+    "--allow-local-files",
+    "--theme-set",
+    resolve(options.theme),
+    "--template",
+    "bare",
+    "-o",
+    "-",
+  ],
+  {
+    cwd: root,
+    encoding: "utf8",
+    input: readFileSync(join(root, "demo.md"), "utf8") + sizeDirective,
+    maxBuffer: Infinity,
+  },
+);
+if (marpResult.status !== 0) throw new Error(marpResult.stderr);
 
-// The size presets live in the theme, so a sized copy of the deck selects one.
-const sizedCopy = (deck: string, size: string) => {
-  const copy = join(tmp, basename(deck));
-  writeFileSync(
-    copy,
-    readFileSync(deck, "utf8").replace(/^---\n/, `---\nsize: ${size}\n`),
-  );
-  return copy;
-};
-
-const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
-  const source = options.size == null ? deck : sizedCopy(deck, options.size);
-  const html = join(tmp, `${basename(deck, ".md")}.html`);
-  const marpResult = spawnSync(
-    marp,
-    [
-      "--no-config-file",
-      "--html",
-      "--allow-local-files",
-      "--theme-set",
-      resolve(options.theme),
-      "--template",
-      "bare",
-      "-o",
-      html,
-      source,
-    ],
-    { cwd: dirname(deck), stdio: ["ignore", "ignore", "pipe"] },
-  );
-  if (marpResult.status !== 0) throw new Error(marpResult.stderr.toString());
-
+const auditDeck = async (browser): Promise<(TextRun & Measure)[]> => {
   const page = await browser.newPage();
-  await page.goto(`file://${html}`, { waitUntil: "networkidle0" });
+  // The deck's relative paths start at its folder.
+  await page.goto(pathToFileURL(join(root, "/")).href);
+  await page.setContent(marpResult.stdout, { waitUntil: "networkidle0" });
   // Marp skips a theme or a size that it cannot use, without an error.
   const used = await page.$eval("section", ({ dataset }) => ({ ...dataset }));
   if (used.theme !== "aurora")
@@ -158,228 +140,229 @@ const auditDeck = async (browser, deck: string): Promise<MeasuredRun[]> => {
     );
   if (options.size != null && used.size !== options.size)
     throw new Error(`--size must be 16:9 or 4:3, not "${options.size}"`);
-  // The bare template sizes every slide to the viewport; give each its own size instead.
-  const widths: number[] = await page.evaluate(() =>
-    [...document.querySelectorAll("svg[data-marpit-svg]")].map((svg) => {
-      const [, , width, height] = (svg.getAttribute("viewBox") ?? "")
-        .split(" ")
-        .map(Number);
-      svg.setAttribute(
-        "style",
-        `width:${width}px!important;height:${height}px!important;display:block`,
-      );
-      return width;
+  const slides = await page.$$("svg[data-marpit-svg]");
+  const { width, height } = await page.$eval(
+    "svg[data-marpit-svg]",
+    ({ viewBox: { baseVal } }) => ({
+      width: baseVal.width,
+      height: baseVal.height,
     }),
   );
+  await page.setViewport({ width, height });
+  // Without the overflow, a picture of any slide but the first is black. Motion
+  // is measured at its end, and a shadow or an underline is not a background.
   await page.addStyleTag({
-    content: "html,body{overflow:visible!important;margin:0}",
+    content: `html, body { overflow: visible !important; }
+      *, ::before, ::after {
+        animation-delay: 0s !important; animation-duration: 0s !important;
+        transition: none !important; text-shadow: none !important;
+        text-decoration: none !important; }`,
   });
-  await page.setViewport({ width: Math.max(...widths), height: 720 });
   await page.evaluate(() => document.fonts.ready);
 
-  const found: TextRun[] = await page.evaluate(() => {
-    // A transparent colour and a colour that the parser cannot read give null.
-    // Such a colour must not pass as a solid colour.
-    const maybeParseColor = (value: string): MaybeRgb => {
-      const match = value.match(/^(?:rgba?\(|color\((srgb) )([^)]+)\)$/);
-      if (match == null) return null;
-      const [, srgb, channels] = match;
-      const scale = srgb == null ? 1 : 255;
-      // Chrome clips a color(srgb) channel outside 0 to 1 when it paints.
-      const clip = (channel: number) =>
-        Math.min(Math.max(channel * scale, 0), 255);
-      const [red, green, blue, alpha = 1] = channels
-        .split(/[ ,/]+/)
-        .filter(Boolean)
-        .map(Number);
-      return alpha >= 1 ? [clip(red), clip(green), clip(blue)] : null;
-    };
-    const pathTo = (element: Element | null, section: Element): string[] =>
-      element == null || element === section
-        ? []
-        : [
-            ...pathTo(element.parentElement, section),
-            element.tagName.toLowerCase() +
-              (element.classList.length ? `.${element.classList.item(0)}` : ""),
-          ];
-    const textNodes = (section: Element): Node[] => {
-      const snapshot = document.evaluate(
-        ".//text()",
-        section,
-        null,
-        XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
-        null,
-      );
-      return Array.from({ length: snapshot.snapshotLength }, (_, index) =>
-        snapshot.snapshotItem(index),
-      ).filter((node): node is Node => node != null);
-    };
-    const sections = [
-      ...document.querySelectorAll(
-        "svg[data-marpit-svg] > foreignObject > section",
-      ),
-    ];
-    return sections.flatMap((section, slide) => {
-      const box = section.getBoundingClientRect();
-      const kind = section.classList.contains("lead")
-        ? "lead"
-        : section.classList.contains("invert")
-          ? "invert"
-          : "light";
-      const textRuns = textNodes(section).flatMap((node) => {
-        const element = node.parentElement;
-        const text = node.textContent?.trim() ?? "";
-        if (element == null || !text) return [];
-        const style = getComputedStyle(element);
-        if (style.visibility === "hidden") return [];
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const rects = [...range.getClientRects()]
-          .filter(
-            (rect) =>
-              rect.width > 1 &&
-              rect.height > 1 &&
-              rect.bottom > box.top &&
-              rect.top < box.bottom,
-          )
-          .map((rect): [number, number, number, number] => [
-            rect.left,
-            rect.top - box.top,
-            rect.right,
-            rect.bottom - box.top,
-          ]);
-        if (!rects.length) return [];
-        return [
-          {
-            slide,
-            kind,
-            text: text.slice(0, 40),
-            path: pathTo(element, section).join(">"),
-            colorText: style.color,
-            rgb: maybeParseColor(style.color),
-            size: parseFloat(style.fontSize),
-            weight: Number(style.fontWeight),
-            rects,
-          },
-        ];
-      });
-      // The page number is generated content, so measure the box Gaia puts it in.
-      const after = getComputedStyle(section, "::after");
-      const pageNumber = ["none", "normal"].includes(after.content)
-        ? []
-        : [
-            {
-              slide,
-              kind,
-              text: "page number",
-              path: "section::after",
-              colorText: after.color,
-              rgb: maybeParseColor(after.color),
-              size: parseFloat(after.fontSize),
-              weight: Number(after.fontWeight),
-              rects: [
-                [
-                  box.right - 115,
-                  box.height - 55,
-                  box.right - 25,
-                  box.height - 15,
-                ],
-              ],
-            },
-          ];
-      return [...textRuns, ...pageNumber];
-    });
+  // Chrome's list of the texts in the layout also has the words that CSS adds.
+  const client = await page.createCDPSession();
+  const {
+    documents: [{ nodes, layout, textBoxes }],
+    strings,
+  } = await client.send("DOMSnapshot.captureSnapshot", {
+    computedStyles: [
+      "font-size",
+      "font-weight",
+      "visibility",
+      "-webkit-text-fill-color",
+    ],
   });
-
-  // Hide the text, then read what was behind it, one slide at a time.
-  await page.addStyleTag({
-    content: `section, section *, section::after, section *::before, section *::after {
-      color: transparent !important; -webkit-text-fill-color: transparent !important;
-      text-shadow: none !important; text-decoration-color: transparent !important; }`,
-  });
-  const slides: SlideSize[] = await page.evaluate(() =>
-    [...document.querySelectorAll("svg[data-marpit-svg]")].map((svg) => {
-      const { width, height, top } = svg.getBoundingClientRect();
-      return { width, height, top: top + scrollY };
-    }),
-  );
-  const measured = await Array.fromAsync(
-    slides.entries(),
-    async ([slide, { width, height, top }]) => {
-      const png = await page.screenshot({
-        clip: { x: 0, y: top, width, height },
-        captureBeyondViewport: true,
-        encoding: "base64",
-      });
-      return page.evaluate(
-        async (png: string, slideRuns: TextRun[]) => {
-          const linear = (channel: number) => {
-            const value = channel / 255;
-            return value <= 0.04045
-              ? value / 12.92
-              : ((value + 0.055) / 1.055) ** 2.4;
-          };
-          const luminance = ([red, green, blue]: ArrayLike<number> &
-            Iterable<number>) =>
-            0.2126 * linear(red) +
-            0.7152 * linear(green) +
-            0.0722 * linear(blue);
-          const bitmap = await createImageBitmap(
-            await (await fetch(`data:image/png;base64,${png}`)).blob(),
+  // Chrome gives -1 for a string that is not there.
+  const stringAt = (index: number): string =>
+    index < 0 ? "" : strings.at(index);
+  const ancestors = (node: number): number[] =>
+    node < 0 ? [] : [...ancestors(nodes.parentIndex.at(node)), node];
+  const attributeOf = (node: number, name: string): string => {
+    // Each name is followed by its value.
+    const attributes: string[] = nodes.attributes.at(node).map(stringAt);
+    const place = attributes.indexOf(name);
+    return place < 0 ? "" : (attributes.at(place + 1) ?? "");
+  };
+  const nameOf = (node: number) =>
+    [
+      stringAt(nodes.nodeName.at(node)).toLowerCase(),
+      ...attributeOf(node, "class").split(/\s+/).filter(Boolean),
+    ].join(".");
+  const found: TextRun[] = layout.nodeIndex.flatMap(
+    (node: number, index: number) => {
+      const text = stringAt(layout.text.at(index));
+      const [size, weight, visibility, color] = layout.styles
+        .at(index)
+        .map(stringAt);
+      // The first five are the document, html, body, svg and foreignObject.
+      const [, , , svg, , section, ...elements] = ancestors(node);
+      const path = [section, ...elements].map(nameOf).join(">");
+      if (
+        !text.trim() ||
+        visibility !== "visible" ||
+        // Without a letter or a digit it is decoration, like a quote mark.
+        (path.includes("::") && !/[\p{L}\p{N}]/u.test(text)) ||
+        // Marp hides the description of a background picture.
+        attributeOf(section, "data-marpit-advanced-background") === "background"
+      )
+        return [];
+      const [, slideTop] = layout.bounds.at(layout.nodeIndex.indexOf(svg));
+      const rects: Rect[] = textBoxes.bounds
+        .filter(([, , width, height]: Rect, box: number) => {
+          const start = textBoxes.start.at(box);
+          const part = text.slice(start, start + textBoxes.length.at(box));
+          return (
+            textBoxes.layoutIndex.at(box) === index &&
+            part.trim() &&
+            width > 1 &&
+            height > 1
           );
-          const context = new OffscreenCanvas(
-            bitmap.width,
-            bitmap.height,
-          ).getContext("2d");
-          if (context == null) throw new Error("no 2D canvas context");
-          context.drawImage(bitmap, 0, 0);
-          const { data, width, height } = context.getImageData(
-            0,
-            0,
-            bitmap.width,
-            bitmap.height,
-          );
-          return slideRuns.map((run) => {
-            if (run.rgb == null)
-              return { ...run, ratio: null, background: null };
-            const foreground = luminance(run.rgb);
-            // Hot loop over every pixel behind the text: plain loops on purpose.
-            const samples: [number, number][] = [];
-            for (const [left, top, right, bottom] of run.rects)
-              for (
-                let y = Math.max(0, Math.ceil(top));
-                y < Math.min(height, Math.floor(bottom));
-                y++
-              )
-                for (
-                  let x = Math.max(0, Math.ceil(left));
-                  x < Math.min(width, Math.floor(right));
-                  x++
-                ) {
-                  const offset = (y * width + x) * 4;
-                  const background = luminance(
-                    data.subarray(offset, offset + 3),
-                  );
-                  samples.push([
-                    (Math.max(foreground, background) + 0.05) /
-                      (Math.min(foreground, background) + 0.05),
-                    offset,
-                  ]);
-                }
-            samples.sort(([a], [b]) => a - b);
-            const worst = samples.at(Math.floor(samples.length * 0.01));
-            if (worst == null) return { ...run, ratio: null, background: null };
-            const [ratio, offset] = worst;
-            const [red, green, blue] = data.subarray(offset, offset + 3);
-            return { ...run, ratio, background: [red, green, blue] };
-          });
+        })
+        .map(([left, top, width, height]: Rect) => [
+          left,
+          top - slideTop,
+          left + width,
+          top - slideTop + height,
+        ]);
+      // Nobody sees a text without a size, such as a zero-width space.
+      if (!rects.length) return [];
+      return [
+        {
+          slide: Math.round(slideTop / height),
+          text: /^section[^>]*>::after/.test(path)
+            ? "page number"
+            : text.trim().replaceAll(/\s+/g, " ").slice(0, 40),
+          // Marp wraps a code block in elements of its own.
+          path: path.replaceAll(/>#text$|marp-auto-scaling>.*slot>/g, ""),
+          color,
+          size: parseFloat(size),
+          weight: Number(weight),
+          rects,
         },
-        png,
-        found.filter((run) => run.slide === slide),
-      );
+      ];
     },
   );
-  await page.close();
+
+  const takePictures = (): Promise<string[]> =>
+    Array.fromAsync(slides.keys(), (slide: number) =>
+      page.screenshot({
+        clip: { x: 0, y: slide * height, width, height },
+        encoding: "base64",
+      }),
+    );
+  const shown = await takePictures();
+  await page.addStyleTag({
+    content: `*, ::before, ::after { -webkit-text-fill-color: transparent !important; }`,
+  });
+  const hidden = await takePictures();
+
+  const measured = await Array.fromAsync(slides.keys(), (slide: number) =>
+    page.evaluate(
+      async (pngs: string[], slideRuns: TextRun[]) => {
+        const contextOf = (width: number, height: number) => {
+          const context = new OffscreenCanvas(width, height).getContext("2d");
+          if (context == null) throw new Error("no 2D canvas context");
+          return context;
+        };
+        const [shown, hidden] = await Promise.all(
+          pngs.map(async (png) => {
+            const bitmap = await createImageBitmap(
+              await (await fetch(`data:image/png;base64,${png}`)).blob(),
+            );
+            const { width, height } = bitmap;
+            const context = contextOf(width, height);
+            context.drawImage(bitmap, 0, 0);
+            return context.getImageData(0, 0, width, height);
+          }),
+        );
+        const { width, height } = shown;
+        const colorAt = ({ data }: ImageData, offset: number): Rgb => {
+          const [red, green, blue] = data.subarray(offset, offset + 3);
+          return [red, green, blue];
+        };
+        const pixel = contextOf(1, 1);
+        // Chrome paints the CSS colour on one pixel. A see-through one is not solid.
+        const solidColors = (color: string): Rgb[] => {
+          pixel.clearRect(0, 0, 1, 1);
+          pixel.fillStyle = "transparent"; // Chrome ignores a value it cannot read.
+          pixel.fillStyle = color;
+          pixel.fillRect(0, 0, 1, 1);
+          const painted = pixel.getImageData(0, 0, 1, 1);
+          return painted.data.at(3) === 255 ? [colorAt(painted, 0)] : [];
+        };
+        const toHex = (rgb: Rgb) =>
+          `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+        const linear = (channel: number) => {
+          const value = channel / 255;
+          return value <= 0.04045
+            ? value / 12.92
+            : ((value + 0.055) / 1.055) ** 2.4;
+        };
+        const luminance = ([red, green, blue]: Rgb) =>
+          0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+        const contrast = (one: number, other: number) =>
+          (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+
+        const unmeasured: Measure = { ratio: null, colors: "" };
+        const lowest = (measures: Measure[]) =>
+          measures.toSorted((a, b) => (a.ratio ?? 0) - (b.ratio ?? 0)).at(0) ??
+          unmeasured;
+
+        const measureLine = (
+          [left, top, right, bottom]: Rect,
+          color: string,
+        ) => {
+          if (left < 0 || top < 0 || right > width || bottom > height)
+            return unmeasured;
+          // Hot loops over every pixel of the line: plain loops on purpose.
+          const pixels: [number, number][] = [];
+          // The pixel that changes most is inside a letter, so it has its colour.
+          let letter = { change: 0, offset: 0 };
+          for (let y = Math.ceil(top); y < Math.floor(bottom); y++)
+            for (let x = Math.ceil(left); x < Math.floor(right); x++) {
+              const offset = (y * width + x) * 4;
+              const background = luminance(colorAt(hidden, offset));
+              const change = contrast(
+                luminance(colorAt(shown, offset)),
+                background,
+              );
+              if (change > letter.change) letter = { change, offset };
+              pixels.push([background, offset]);
+            }
+          const measureColor = (rgb: Rgb): Measure => {
+            const text = luminance(rgb);
+            const samples = pixels
+              .map(([background, offset]): [number, number] => [
+                contrast(text, background),
+                offset,
+              ])
+              .sort(([a], [b]) => a - b);
+            const worst = samples.at(Math.floor(samples.length * 0.01));
+            if (worst == null) return unmeasured;
+            const [ratio, offset] = worst;
+            return {
+              ratio,
+              colors: `${toHex(rgb)} on ${toHex(colorAt(hidden, offset))}`,
+            };
+          };
+          // That letter can be of another text, such as the tail of a y in the line
+          // above, so the CSS colour counts too.
+          return lowest(
+            [colorAt(shown, letter.offset), ...solidColors(color)].map(
+              measureColor,
+            ),
+          );
+        };
+        return slideRuns.map((run) => ({
+          ...run,
+          ...lowest(run.rects.map((rect) => measureLine(rect, run.color))),
+        }));
+      },
+      [shown.at(slide), hidden.at(slide)],
+      found.filter((run) => run.slide === slide),
+    ),
+  );
   return measured.flat();
 };
 
@@ -390,10 +373,9 @@ const browser = await puppeteer.launch({
 });
 const runs = await (async () => {
   try {
-    return await auditDeck(browser, deck);
+    return await auditDeck(browser);
   } finally {
     await browser.close();
-    rmSync(tmp, { recursive: true, force: true });
   }
 })();
 
@@ -407,9 +389,6 @@ const judged = runs.map((run) => {
     large,
     aa: ratio >= requiredRatio("aa", large),
     aaa: ratio >= requiredRatio("aaa", large),
-    label: `${run.kind}|${run.path.replace(/^.*>span\.(hljs-[\w-]+)$/, "$1")}|${
-      run.rgb == null ? run.colorText : toHex(run.rgb)
-    }`,
   };
 });
 const unmeasured = judged.filter((run) => run.ratio == null);
@@ -423,11 +402,7 @@ console.log(
 );
 unmeasured.forEach((run) =>
   console.log(
-    `not measured: "${run.text}" (slide ${run.slide + 1}), ${
-      run.rgb == null
-        ? `transparent or unsupported colour ${run.colorText}`
-        : "no pixels on the slide"
-    }`,
+    `not measured: "${run.text}" (slide ${run.slide + 1}), runs off its slide`,
   ),
 );
 
@@ -435,12 +410,8 @@ failing
   .toSorted((a, b) => (a.ratio ?? 0) - (b.ratio ?? 0))
   .forEach((run) =>
     console.log(
-      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.label} on ${
-        run.background == null ? "?" : toHex(run.background)
-      } ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (slide ${run.slide + 1})`,
+      `${(run.ratio ?? 0).toFixed(2)} need ${requiredRatio(level, run.large)} ${run.path}|${run.colors} ${+run.scaledSize.toFixed(1)}px/${run.weight} "${run.text}" (slide ${run.slide + 1})`,
     ),
   );
 
-process.exit(
-  failing.length || unmeasured.some((run) => run.rgb == null) ? 1 : 0,
-);
+process.exitCode = failing.length || unmeasured.length ? 1 : 0;
