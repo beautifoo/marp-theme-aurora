@@ -121,9 +121,9 @@ section.lead {
   );
   /* The 70% grey drops below 4.5:1 on the sky, so card titles stay white. */
   --color-card-title: var(--color-foreground);
-  /* Code is black on white. Mixed into the dark crimson, the literal and comment
-   * tokens would reach only 5.3:1. The stripe is black too: white would vanish
-   * against the block, and the crimson against the sky. */
+  /* Code is black on white. On the dark crimson, the keyword tokens would
+   * reach only 4.4:1. The stripe is black too: white would vanish against the
+   * block, and the crimson against the sky. */
   --color-code-block: var(--color-foreground);
   --color-code-text: var(--color-dark);
   --color-code-stripe: var(--color-dark);
