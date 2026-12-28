@@ -1,0 +1,18 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      # The audit's tests also measure the demo itself, at AAA and on 4K slides.
+      - run: npx --yes -p @marp-team/marp-cli node --test contrast/audit.test.ts marp-slide-video.test.ts
