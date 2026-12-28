@@ -6,6 +6,11 @@ foreignObject video {
   cursor: zoom-in;
 }
 
+/* Marp hides the pointer on the whole deck when the mouse rests. */
+.bespoke-marp-inactive foreignObject video {
+  cursor: inherit;
+}
+
 dialog.marp-video-player {
   box-sizing: border-box;
   inset: 0;

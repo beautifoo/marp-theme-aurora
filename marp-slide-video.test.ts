@@ -194,6 +194,16 @@ describe("slide video player", () => {
     );
   });
 
+  it("hides the mouse pointer on the slide when the mouse rests", async () => {
+    const page = await open();
+    await page.hover(AUTOPLAY);
+    await page.waitForSelector(".bespoke-marp-inactive", { timeout: 5000 });
+    assert.equal(
+      await page.$eval(AUTOPLAY, (video) => getComputedStyle(video).cursor),
+      "none",
+    );
+  });
+
   it("opens over the full window on a click", async () => {
     const page = await open();
     await openPlayer(page);
