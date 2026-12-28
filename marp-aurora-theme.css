@@ -83,6 +83,16 @@ section {
     var(--color-foreground) 70%,
     var(--color-background)
   );
+  /* Code: a block in the night sky, lifted a little, and the text of inline
+   * code. */
+  --color-code-block: color-mix(
+    in srgb,
+    var(--color-light) 8%,
+    var(--color-night)
+  );
+  --color-code-text: var(--color-light);
+  --color-code-stripe: var(--color-highlight);
+  --color-code-inline: var(--color-background);
 
   color-scheme: light;
   font-family: var(--font-default);
@@ -111,6 +121,13 @@ section.lead {
   );
   /* The 70% grey drops below 4.5:1 on the sky, so card titles stay white. */
   --color-card-title: var(--color-foreground);
+  /* Code is black on white. Mixed into the dark crimson, the literal and comment
+   * tokens would reach only 5.3:1. The stripe is black too: white would vanish
+   * against the block, and the crimson against the sky. */
+  --color-code-block: var(--color-foreground);
+  --color-code-text: var(--color-dark);
+  --color-code-stripe: var(--color-dark);
+  --color-code-inline: var(--color-dark);
 
   color-scheme: dark;
   background: radial-gradient(
@@ -185,6 +202,12 @@ section.invert {
   color-scheme: dark;
 }
 
+/* The weak selector lets lead slides keep their white block, and lets a deck's
+ * own slide type set another colour. */
+section:where(.invert) {
+  --color-code-block: var(--color-dark);
+}
+
 /* Links take the tint on light slides, which leaves crimson for emphasis.
  * Invert and lead slides keep the highlight. */
 a {
@@ -197,40 +220,20 @@ code {
   font-family: var(--font-mono);
 }
 
+/* Gaia draws code the other way round: the foreground fills the block, and the
+ * background is the text. */
 pre {
-  border-left: 4px solid var(--color-highlight);
+  --color-foreground: var(--color-code-block);
+  --color-background: var(--color-code-text);
+
+  border-left: 4px solid var(--color-code-stripe);
   font-family: var(--font-mono);
 }
 
-/* Mixed into the lead's dark crimson, the literal and comment tokens would reach
- * only 5.3:1 on the white block, so lead code mixes into black instead. */
-section.lead code {
-  --color-background: var(--color-dark);
-}
-
-/* Lead's white highlight would vanish against the white block, and the crimson
- * against the sky, so the stripe is black. */
-section.lead pre {
-  border-left-color: var(--color-dark);
-}
-
-/* Gaia draws the block in the foreground colour, which is white on invert
- * slides. There it stays black, as on light slides; lead slides keep the white
- * block. */
-section.invert:not(.lead) pre {
-  --color-foreground: var(--color-dark);
-  --color-background: var(--color-light);
-}
-
-/* On light slides the block takes the night sky, lifted a little. The rule also
- * sets the text colour, because a deck can define a dark slide class. */
-section:not(.invert, .lead) pre {
-  --color-foreground: color-mix(
-    in srgb,
-    var(--color-light) 8%,
-    var(--color-night)
-  );
-  --color-background: var(--color-light);
+/* Marp puts "section" in front, so ":not(pre) > code" would miss code that is
+ * directly on the slide. */
+code:where(:not(pre > code)) {
+  --color-background: var(--color-code-inline);
 }
 
 /* Gaia's token colours are made for a black block, but lead slides draw it
