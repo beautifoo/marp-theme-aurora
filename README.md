@@ -129,7 +129,8 @@ theme styles, so keep that when you change it. The audit needs Node 22.18 or lat
 
 The audit exits with 1 if a text fails or runs off its slide, and with 2 if it cannot do what you ask. To audit a
 changed copy of the theme, add `--theme <css>`. The audit does not measure a theme that is not a copy of Aurora. The
-comment at the top of the file names the limits of the audit.
+comment at the top of the file names the limits of the audit. Its tests also cover code in the colors of a deck's own
+slide type, so run them too after you change the theme.
 
 ```sh
 npx -p @marp-team/marp-cli node contrast/audit.ts                           # AA, 1280×720

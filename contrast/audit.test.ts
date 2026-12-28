@@ -131,6 +131,21 @@ describe("contrast audit", { concurrency: 4 }, () => {
     assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
   });
 
+  it("passes a code block in the colours of a deck's own slide type", async () => {
+    const slide = `<style>
+      section.mint { --color-code-block: #f0fdf8; --color-code-text: #00140f; }
+      </style>\n\n<!-- _class: mint -->\n\n\`\`\`js\nconst name = "mint"\n\`\`\``;
+    assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
+  });
+
+  it("passes raw code in the colours of a deck's own slide type", async () => {
+    const slide = `<style>
+      section.mint { --color-code-inline: #f0fdf8; }
+      section.mint > code { background: #00140f; }
+      </style>\n\n<!-- _class: mint -->\n\n<code>\nnpm install\n</code>`;
+    assert.match(await audit({ slide }), /^exit 0\n[1-9]/);
+  });
+
   it("fails on grey text on a background picture", async () => {
     const slide =
       "![bg](media/clip.jpg)\n\n<!-- _color: '#555555' -->\n\n## Grey title";
