@@ -93,6 +93,12 @@ script handles videos on slides:
 - **No inline controls**: Native video controls do not work well inside Marp's scaled slides, so the script removes
   them. Without the engine, a video shows native controls only if it has the `controls` attribute.
 
+The tests of the player need Google Chrome:
+
+```sh
+npx -p @marp-team/marp-cli node --test marp-slide-video.test.ts
+```
+
 ## Accessibility
 
 - **Contrast**: At the default 1280×720 size, the theme's text meets WCAG AAA contrast (success criterion 1.4.6).
